@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infra/mosquitto/config:/mosquitto/config
+      - ./infra/mosquitto/data:/mosquitto/data
+      - ./infra/mosquitto/log:/mosquitto/log
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: greendelivery
+      POSTGRES_USER: greendelivery
+      POSTGRES_PASSWORD: greendelivery
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/ddl.sql:/docker-entrypoint-initdb.d/ddl.sql:ro
+
+  ingest-api:
+    build:
+      context: ./services/ingest-api
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: greendelivery
+      DB_USER: greendelivery
+      DB_PASSWORD: greendelivery
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - mosquitto
+
+  processor:
+    build:
+      context: ./services/processor
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: greendelivery
+      DB_USER: greendelivery
+      DB_PASSWORD: greendelivery
+      N_CONSECUTIVOS: 3
+      TEMP_MAXIMA: 8.0
+      G_THRESHOLD: 2.5
+    depends_on:
+      - db
+
+  nodered:
+    image: nodered/node-red:latest
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./flows:/data
+    depends_on:
+      - mosquitto
+      - ingest-api
+

@@ -1,0 +1,358 @@
+[
+    {
+        "id": "c214c4f9dfa08d3d",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "9cf2721f2dcf8820",
+        "type": "mqtt-broker",
+        "name": "mosquitto-local",
+        "broker": "mosquitto",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "a0-broker",
+        "type": "mqtt-broker",
+        "name": "mosquitto-local",
+        "broker": "mosquitto",
+        "port": "1883",
+        "tls": "",
+        "clientid": "",
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {}
+    },
+    {
+        "id": "6374e008c22137f0",
+        "type": "mqtt in",
+        "z": "c214c4f9dfa08d3d",
+        "d": true,
+        "name": "telemetry in",
+        "topic": "greendelivery/trackers/telemetry",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "9cf2721f2dcf8820",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 410,
+        "y": 240,
+        "wires": [
+            [
+                "4634546c648350a8"
+            ]
+        ]
+    },
+    {
+        "id": "4634546c648350a8",
+        "type": "function",
+        "z": "c214c4f9dfa08d3d",
+        "d": true,
+        "name": "function 1",
+        "func": "\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 240,
+        "wires": [
+            [
+                "8d496329b76d8d40"
+            ]
+        ]
+    },
+    {
+        "id": "8d496329b76d8d40",
+        "type": "http request",
+        "z": "c214c4f9dfa08d3d",
+        "d": true,
+        "name": "POST /ingest",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://ingest-api:8000/ingest",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [
+            {
+                "keyType": "other",
+                "keyValue": "Content-Type",
+                "valueType": "other",
+                "valueValue": "application/json"
+            }
+        ],
+        "x": 690,
+        "y": 240,
+        "wires": [
+            [
+                "9c858cc3a40c65f3"
+            ]
+        ]
+    },
+    {
+        "id": "9c858cc3a40c65f3",
+        "type": "debug",
+        "z": "c214c4f9dfa08d3d",
+        "d": true,
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 860,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "a0-mqtt-in",
+        "type": "mqtt in",
+        "z": "c214c4f9dfa08d3d",
+        "name": "telemetry in",
+        "topic": "greendelivery/trackers/telemetry",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "a0-broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 420,
+        "wires": [
+            [
+                "a1-map"
+            ]
+        ]
+    },
+    {
+        "id": "a1-map",
+        "type": "function",
+        "z": "c214c4f9dfa08d3d",
+        "name": "mapear → API",
+        "func": "// Acepta payload string u objeto\nconst src = (typeof msg.payload === 'string') ? JSON.parse(msg.payload) : msg.payload;\nmsg.headers = { \"Content-Type\": \"application/json\" };\n\n// MAPEAMOS del simulador (es) -> API (en)\nmsg.payload = {\n  parcel_id:     src.id_paquete,\n  ts:            src.timestamp,              // ISO8601 UTC ya viene así del simulador\n  temperature_c: src.temperatura ?? null,\n  humidity_pct:  null,                       // opcional; pon null si no lo tienes\n  g_force:       src.fuerza_g ?? null,\n  lat:           src.lat ?? null,\n  lon:           src.lon ?? null\n};\n\n// Variables de reintento (si las usas)\nmsg._retryCount = msg._retryCount ?? 0;\nmsg._backoff    = msg._backoff ?? 1000;\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 420,
+        "wires": [
+            [
+                "a2-http"
+            ]
+        ]
+    },
+    {
+        "id": "a2-http",
+        "type": "http request",
+        "z": "c214c4f9dfa08d3d",
+        "name": "POST /ingest",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://ingest-api:8000/ingest",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [
+            {
+                "keyType": "other",
+                "keyValue": "Content-Type",
+                "valueType": "other",
+                "valueValue": "application/json"
+            }
+        ],
+        "x": 610,
+        "y": 420,
+        "wires": [
+            [
+                "a3-switch",
+                "4d6c320dd23dc284"
+            ]
+        ]
+    },
+    {
+        "id": "a3-switch",
+        "type": "switch",
+        "z": "c214c4f9dfa08d3d",
+        "name": "¿error HTTP?",
+        "property": "statusCode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "gte",
+                "v": "400",
+                "vt": "num"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 830,
+        "y": 420,
+        "wires": [
+            [
+                "a4-retry"
+            ],
+            [
+                "a5-ok"
+            ]
+        ]
+    },
+    {
+        "id": "a4-retry",
+        "type": "function",
+        "z": "c214c4f9dfa08d3d",
+        "name": "inc backoff / retry<=5",
+        "func": "msg._retryCount = (msg._retryCount || 0) + 1;\nif (msg._retryCount > 5) {\n  msg.error = `HTTP ${msg.statusCode || '???'} tras ${msg._retryCount-1} reintentos`;\n  return [null, msg];\n}\nmsg._backoff = (msg._backoff || 1000) * 2; // 1s→2s→4s→...\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 400,
+        "wires": [
+            [
+                "a6-delay"
+            ],
+            [
+                "a7-failed"
+            ]
+        ]
+    },
+    {
+        "id": "a6-delay",
+        "type": "delay",
+        "z": "c214c4f9dfa08d3d",
+        "name": "backoff ms",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 1250,
+        "y": 380,
+        "wires": [
+            [
+                "a2-http"
+            ]
+        ]
+    },
+    {
+        "id": "a7-failed",
+        "type": "debug",
+        "z": "c214c4f9dfa08d3d",
+        "name": "Fallo definitivo",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "x": 1270,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "a5-ok",
+        "type": "debug",
+        "z": "c214c4f9dfa08d3d",
+        "name": "OK 200",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1040,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "4d6c320dd23dc284",
+        "type": "debug",
+        "z": "c214c4f9dfa08d3d",
+        "name": "Debug respuesta API",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 800,
+        "y": 520,
+        "wires": []
+    }
+]

@@ -1,0 +1,10 @@
+.env
+*.env
+.env.*
+__pycache__/
+*.pyc
+*.node-red/
+**/data/
+**/volumes/
+**/.DS_Store
+*.log
